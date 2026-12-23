@@ -22,4 +22,4 @@ Vercel agent-browser CLI + JSON flows (not Playwright) · npm
 ## Read when relevant
 - Flow format, env knobs, coverage table: [README.md](README.md)
 - Deeper notes: [docs/](docs/)
-- Before debugging a flow: [INSIGHTS.md](INSIGHTS.md)
+- At session start, before any work in this module: [INSIGHTS.md](INSIGHTS.md)

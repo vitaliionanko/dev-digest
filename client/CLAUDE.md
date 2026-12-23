@@ -29,4 +29,4 @@ Next.js 15 (App Router) · React 19 · TanStack Query 5 · Tailwind 4 · next-in
 - Route map and which endpoints each page uses: [README.md](README.md)
 - Component catalogue and theming: [src/vendor/ui/README.md](src/vendor/ui/README.md)
 - Before implementing a feature: [specs/](specs/) · deeper notes: [docs/](docs/)
-- Before debugging or a non-trivial change: [INSIGHTS.md](INSIGHTS.md)
+- At session start, before any work in this module: [INSIGHTS.md](INSIGHTS.md)

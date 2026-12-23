@@ -26,4 +26,4 @@ Pure TypeScript engine: diff → prompt → LLM → grounded findings · npm
 ## Read when relevant
 - Pipeline diagram and optional prompt slots: [README.md](README.md)
 - Before implementing a feature: [specs/](specs/) · deeper notes: [docs/](docs/)
-- Before debugging or a non-trivial change: [INSIGHTS.md](INSIGHTS.md)
+- At session start, before any work in this module: [INSIGHTS.md](INSIGHTS.md)

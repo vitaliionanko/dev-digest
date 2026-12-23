@@ -36,4 +36,4 @@ Fastify 5 · Drizzle ORM · Zod type provider · Octokit · pnpm
 - API map, env vars, review context: [README.md](README.md)
 - Using or changing the code index: [src/modules/repo-intel/README.md](src/modules/repo-intel/README.md)
 - Before implementing a feature: [specs/](specs/) · deeper notes: [docs/](docs/)
-- Before debugging or a non-trivial change: [INSIGHTS.md](INSIGHTS.md)
+- At session start, before any work in this module: [INSIGHTS.md](INSIGHTS.md)
