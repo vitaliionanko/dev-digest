@@ -66,6 +66,8 @@ export function useDeleteRun(prId: string | null | undefined) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pr-runs", prId] });
       qc.invalidateQueries({ queryKey: ["reviews", prId] });
+      // The PR list shows the total cost of all runs, which just changed.
+      qc.invalidateQueries({ queryKey: ["pulls"] });
     },
   });
 }
