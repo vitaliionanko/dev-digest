@@ -156,6 +156,8 @@ export default function PRDetailPage() {
             onRunDone={() => {
               invalidateActiveRuns();
               invalidateRunHistory();
+              // The PR list shows the latest score and the total cost of all runs.
+              qc.invalidateQueries({ queryKey: ["pulls", repoId] });
               refetchReviews();
             }}
           />
