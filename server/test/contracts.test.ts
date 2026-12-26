@@ -166,6 +166,8 @@ describe('AI contracts parse fixtures', () => {
       log: [{ t: '00.00', kind: 'info', msg: 'started' }],
     });
     expect(trace.tool_calls).toHaveLength(1);
+    // Traces stored before cost was recorded have no cost_usd and must still parse.
+    expect(trace.stats.cost_usd).toBeUndefined();
   });
 });
 

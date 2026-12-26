@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { startPg, dockerAvailable, type PgFixture } from './helpers/pg.js';
 import { waitForPrRuns } from './helpers/runs.js';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/platform/config.js';
 import { seed } from '../src/db/seed.js';
-import { MockLLMProvider, MockEmbedder, MockGitClient } from '../src/adapters/mocks.js';
+import { MockLLMProvider, MockEmbedder, MockGitClient, MockGitHubClient } from '../src/adapters/mocks.js';
 import * as t from '../src/db/schema.js';
 import { eq } from 'drizzle-orm';
 import type { Review } from '@devdigest/shared';
@@ -117,6 +117,7 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
       overrides: {
         embedder: new MockEmbedder(),
         git: new MockGitClient({ diff: DIFF }),
+        github: new MockGitHubClient({ pulls: [] }),
         llm: {
           [provider]: new MockLLMProvider(provider, { structured }),
         },
@@ -286,6 +287,55 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     // The replay buffer should contain our log lines as SSE `data:` frames.
     expect(sse.payload).toContain('Starting review');
     expect(sse.payload).toContain('Citation grounding');
+    await app.close();
+  });
+
+  it('records the run cost and exposes it on runs, trace and the PR list', async () => {
+    const app = await appWith(REVIEW_FIXTURE);
+    const { pr, repo } = await setupRepoAndPr(pg.handle.db, workspaceId);
+    const listCost = async () => {
+      const pulls = (await app.inject({ method: 'GET', url: `/repos/${repo.id}/pulls` })).json();
+      return pulls[0].cost_usd;
+    };
+    expect(await listCost()).toBeNull(); // never run
+
+    const agent = (
+      await app.inject({
+        method: 'POST',
+        url: '/agents',
+        payload: { name: 'CostAgent', provider: 'openai', model: 'gpt-4.1', system_prompt: 's' },
+      })
+    ).json();
+    const body = (
+      await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } })
+    ).json();
+    const runId = body.runs[0].run_id;
+    const [run] = await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+    expect(run!.costUsd).toBe(0.001); // MockLLMProvider's cost for its single call
+
+    const runs = (await app.inject({ method: 'GET', url: `/pulls/${pr.id}/runs` })).json();
+    expect(runs[0].cost_usd).toBe(0.001);
+    // The trace is saved just after the run row turns 'done'.
+    await vi.waitFor(async () => {
+      const trace = (await app.inject({ method: 'GET', url: `/runs/${runId}/trace` })).json();
+      expect(trace.stats.cost_usd).toBe(0.001);
+    });
+    expect(await listCost()).toBe(0.001);
+
+    // The list sums ALL runs of the PR; runs with unknown cost don't affect it.
+    const base = { workspaceId, prId: pr.id };
+    await pg.handle.db.insert(t.agentRuns).values([
+      { ...base, status: 'done', costUsd: 0.02 },
+      { ...base, status: 'done', costUsd: 0.3 },
+      { ...base, status: 'done', costUsd: null },
+      { ...base, status: 'failed', costUsd: null },
+    ]);
+    expect(await listCost()).toBeCloseTo(0.321, 10);
+
+    // Only unknown costs left → null, not 0.
+    await pg.handle.db.update(t.agentRuns).set({ costUsd: null }).where(eq(t.agentRuns.prId, pr.id));
+    expect(await listCost()).toBeNull();
+
     await app.close();
   });
 
