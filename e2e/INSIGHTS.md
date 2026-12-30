@@ -27,3 +27,5 @@ _Dated summary of one or two lines, only for sessions that produced an insight._
 
 ## Open Questions
 _What is still unresolved. Remove once answered._
+
+- 2026-12-29: scripts/e2e.sh starts a second next dev in client/, sharing .next with a running dev server; whether this breaks the dev server is untested → until checked, stop the dev web server first or run the script from a copy of the repo (evidence: scripts/e2e.sh:148)
