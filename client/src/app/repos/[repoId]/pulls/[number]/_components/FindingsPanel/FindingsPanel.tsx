@@ -1,15 +1,15 @@
-/* FindingsPanel — hide-low-confidence + j/k navigation + FindingCard list,
+/* FindingsPanel — severity filter + hide-low-confidence + j/k navigation + FindingCard list,
    wiring the accept/dismiss action hook (A2). */
 "use client";
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Toggle, EmptyState } from "@devdigest/ui";
-import type { FindingRecord } from "@devdigest/shared";
+import { Chip, SEV, Toggle, EmptyState } from "@devdigest/ui";
+import type { FindingRecord, Severity } from "@devdigest/shared";
 import { FindingCard } from "../FindingCard";
 import { useFindingAction } from "../../../../../../../lib/hooks/reviews";
-import { KEY_TO_ACTION } from "./constants";
-import { visibleFindings } from "./helpers";
+import { FILTER_SEVERITIES, KEY_TO_ACTION } from "./constants";
+import { severityCounts, visibleFindings } from "./helpers";
 import { s } from "./styles";
 
 export function FindingsPanel({
@@ -26,9 +26,25 @@ export function FindingsPanel({
   const t = useTranslations("prReview");
   const action = useFindingAction();
   const [hideLow, setHideLow] = React.useState(false);
+  const [severity, setSeverity] = React.useState<Severity | null>(null);
   const [focusIdx, setFocusIdx] = React.useState(0);
 
-  const shown = React.useMemo(() => visibleFindings(findings, hideLow), [findings, hideLow]);
+  const shown = React.useMemo(
+    () => visibleFindings(findings, hideLow, severity),
+    [findings, hideLow, severity],
+  );
+  const counts = React.useMemo(() => severityCounts(findings, hideLow), [findings, hideLow]);
+
+  // Focus is an index into `shown`, so a filter change must reset it: otherwise
+  // a/d would act on whichever finding moved into that position.
+  const changeHideLow = (on: boolean) => {
+    setHideLow(on);
+    setFocusIdx(0);
+  };
+  const toggleSeverity = (sev: Severity) => {
+    setSeverity((current) => (current === sev ? null : sev));
+    setFocusIdx(0);
+  };
 
   // j/k navigation + a/d shortcuts on the focused finding (keyboard).
   React.useEffect(() => {
@@ -48,13 +64,30 @@ export function FindingsPanel({
   return (
     <div>
       <div style={s.toolbar}>
+        {findings.length > 0 && (
+          <div role="group" aria-label={t("panel.severityFilter")} style={s.severityGroup}>
+            {FILTER_SEVERITIES.map((sev) => (
+              <Chip
+                key={sev}
+                active={severity === sev}
+                icon={SEV[sev].icon}
+                color={SEV[sev].c}
+                count={counts[sev]}
+                onClick={() => toggleSeverity(sev)}
+              >
+                {t(`panel.severity.${sev}`)}
+              </Chip>
+            ))}
+          </div>
+        )}
         <div style={s.toggleGroup}>
           {t("panel.hideLowConfidence")}
-          <Toggle on={hideLow} onChange={setHideLow} size={16} />
+          <Toggle on={hideLow} onChange={changeHideLow} size={16} />
         </div>
       </div>
 
-      <div style={s.list}>
+      {/* Keyed by severity so the first finding is expanded after a filter change. */}
+      <div key={severity ?? "all"} style={s.list}>
         {shown.length === 0 ? (
           <EmptyState icon="Filter" title={t("panel.noMatchTitle")} body={t("panel.noMatchBody")} />
         ) : (
